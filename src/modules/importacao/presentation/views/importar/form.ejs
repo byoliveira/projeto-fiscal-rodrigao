@@ -1,0 +1,133 @@
+<% layout('layouts/base') %>
+
+<section class="stack">
+  <div class="stack" style="gap: var(--space-1);">
+    <h2>Importar arquivos</h2>
+    <p class="text-muted">
+      Faça upload do SPED Fiscal (.txt) e das planilhas SEFAZ (.xlsx).
+      O processamento acontece em streaming — você pode acompanhar o
+      progresso em tempo real.
+    </p>
+  </div>
+
+  <div class="card stack">
+    <h3>Novo upload</h3>
+    <div
+      class="cluster"
+      style="gap: var(--space-3); flex-wrap: wrap;"
+    >
+      <button class="btn btn-primary" type="button" data-trigger-upload="sped">
+        Selecionar SPED Fiscal (.txt)
+      </button>
+      <button class="btn btn-primary" type="button" data-trigger-upload="sefaz_atual">
+        SEFAZ — mês auditado (.xlsx)
+      </button>
+      <button class="btn btn-primary" type="button" data-trigger-upload="sefaz_proximo">
+        SEFAZ — mês seguinte (.xlsx)
+      </button>
+    </div>
+
+    <div
+      id="drop-area"
+      class="drop-area"
+      role="region"
+      aria-label="Área de drag-and-drop para arquivos"
+    >
+      <span class="text-muted">ou arraste o arquivo aqui</span>
+    </div>
+
+    <input id="file-input" type="file" hidden />
+
+    <div id="upload-status" class="stack" style="gap: var(--space-2);"></div>
+  </div>
+
+  <% if (importacoes && importacoes.length > 0) { %>
+    <div class="card stack">
+      <h3>Histórico recente</h3>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Arquivo</th>
+            <th>Status</th>
+            <th>Linhas</th>
+            <th>Registros</th>
+            <th>Erros</th>
+            <th>Criado em</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% importacoes.forEach(function (imp) { %>
+            <tr>
+              <td><%= imp.tipo %></td>
+              <td class="mono" style="font-size: var(--text-xs); word-break: break-all;"><%= imp.arquivoNome %></td>
+              <td>
+                <span class="badge badge-<%= imp.status === 'concluida' ? 'success' : imp.status === 'falhou' ? 'danger' : 'warning' %>">
+                  <%= imp.status %>
+                </span>
+              </td>
+              <td class="mono"><%= imp.statusDetalhe.linhasLidas || 0 %></td>
+              <td class="mono"><%= imp.statusDetalhe.registrosEmitidos || 0 %></td>
+              <td class="mono"><%= imp.statusDetalhe.errosIgnorados || 0 %></td>
+              <td class="text-muted" style="font-size: var(--text-xs);"><%= imp.createdAt %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<style>
+  .drop-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8);
+    border: 2px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-faint);
+    text-align: center;
+    transition: all var(--duration-fast) var(--ease-out);
+  }
+  .drop-area.is-active {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+  .tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .tbl th,
+  .tbl td {
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .tbl th {
+    background: var(--color-faint);
+    font-weight: 600;
+  }
+  .upload-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-3) var(--space-4);
+    display: grid;
+    gap: var(--space-1);
+  }
+  .progress {
+    height: 6px;
+    background: var(--color-faint);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--color-primary);
+    width: 0;
+    transition: width var(--duration-base) var(--ease-out);
+  }
+</style>
+
+<script src="/public/js/importar.js" defer></script>

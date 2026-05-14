@@ -16,6 +16,19 @@ import { PgConfiguracaoRepository } from '../modules/configuracao/infrastructure
 import { ConfiguracaoController } from '../modules/configuracao/presentation/controllers/configuracao.controller.js';
 import { configuracaoRouter } from '../modules/configuracao/presentation/router.js';
 import { CONFIGURACAO_VIEWS_DIR } from '../modules/configuracao/presentation/views-path.js';
+import { ImportarArquivoUseCase } from '../modules/importacao/application/use-cases/importar-arquivo.use-case.js';
+import {
+  ListarImportacoesRecentesUseCase,
+  ObterImportacaoUseCase,
+} from '../modules/importacao/application/use-cases/obter-importacao.use-case.js';
+import { SefazXlsxParser } from '../modules/importacao/infrastructure/parsers/sefaz-xlsx.parser.js';
+import { SpedC100Parser } from '../modules/importacao/infrastructure/parsers/sped-c100.parser.js';
+import { PgImportacaoRepository } from '../modules/importacao/infrastructure/persistence/pg-importacao.repository.js';
+import { PgStagingSefazWriter } from '../modules/importacao/infrastructure/persistence/pg-staging-sefaz.writer.js';
+import { PgStagingSpedWriter } from '../modules/importacao/infrastructure/persistence/pg-staging-sped.writer.js';
+import { ImportacaoController } from '../modules/importacao/presentation/controllers/importacao.controller.js';
+import { importacaoRouter } from '../modules/importacao/presentation/router.js';
+import { IMPORTACAO_VIEWS_DIR } from '../modules/importacao/presentation/views-path.js';
 import { closeRedis, initRedis } from '../shared/cache/index.js';
 import { loadEnv } from '../shared/config/env.js';
 import { closePool, getPool, initPool } from '../shared/database/index.js';
@@ -42,16 +55,31 @@ async function bootstrap(): Promise<void> {
 
   // ── Composition root: instancia módulos com suas dependências ──
   const configRepo = new PgConfiguracaoRepository();
-  const criarConfig = new CriarConfiguracaoUseCase(configRepo);
-  const obterConfig = new ObterConfiguracaoAtivaUseCase(configRepo);
-  const configController = new ConfiguracaoController(criarConfig, obterConfig);
+  const configController = new ConfiguracaoController(
+    new CriarConfiguracaoUseCase(configRepo),
+    new ObterConfiguracaoAtivaUseCase(configRepo),
+  );
+
+  const importRepo = new PgImportacaoRepository();
+  const importController = new ImportacaoController(
+    new ImportarArquivoUseCase(
+      importRepo,
+      new SpedC100Parser(),
+      new SefazXlsxParser(),
+      new PgStagingSpedWriter(),
+      new PgStagingSefazWriter(),
+    ),
+    new ObterImportacaoUseCase(importRepo),
+    new ListarImportacoesRecentesUseCase(importRepo),
+  );
 
   const app = buildApp({
     routes: [
       { path: '/', router: healthRouter() },
       { path: '/', router: configuracaoRouter(configController) },
+      { path: '/', router: importacaoRouter(importController) },
     ],
-    viewDirs: [CONFIGURACAO_VIEWS_DIR],
+    viewDirs: [CONFIGURACAO_VIEWS_DIR, IMPORTACAO_VIEWS_DIR],
   });
 
   const server = app.listen(env.PORT, () => {
