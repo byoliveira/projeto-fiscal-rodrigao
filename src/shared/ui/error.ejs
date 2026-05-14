@@ -1,0 +1,24 @@
+<% layout('layouts/base') %> <% const status = error && error.code ? error.code : 'ERROR' %>
+<div class="card stack" style="max-inline-size: 40rem; margin-inline: auto">
+  <h2><%= error.message %></h2>
+  <p class="text-muted mono" style="font-size: var(--text-sm)"><%= status %></p>
+  <% if (error.details && Object.keys(error.details).length) { %>
+  <pre
+    class="mono"
+    style="
+      font-size: var(--text-sm);
+      background: var(--color-faint);
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+    "
+  >
+<%= JSON.stringify(error.details, null, 2) %></pre
+  >
+  <% } %> <% if (error.requestId) { %>
+  <p class="text-muted" style="font-size: var(--text-xs)">
+    request-id: <span class="mono"><%= error.requestId %></span>
+  </p>
+  <% } %>
+  <a href="/" class="btn btn-primary" style="align-self: flex-start">Voltar ao início</a>
+</div>

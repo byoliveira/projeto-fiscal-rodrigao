@@ -1,2 +1,89 @@
-// Placeholder. O bootstrap real (Express + Postgres + Redis) chega na Fase 1.4.
+/**
+ * Bootstrap do servidor.
+ *
+ * Ordem de inicialização:
+ *   1. loadEnv (falha rápida se config inválida)
+ *   2. initLogger
+ *   3. initPool (pg) — testa conexão via SELECT 1
+ *   4. initRedis — testa conexão via PING
+ *   5. buildApp com rotas
+ *   6. listen
+ *   7. registra handlers de graceful shutdown
+ */
+import { closeRedis, initRedis } from '../shared/cache/index.js';
+import { loadEnv } from '../shared/config/env.js';
+import { closePool, getPool, initPool } from '../shared/database/index.js';
+import { buildApp } from '../shared/http/index.js';
+import { initLogger } from '../shared/logger/index.js';
+
+import { healthRouter } from './routes/health.js';
+
 export const APP_NAME = 'rodrigao-fiscal' as const;
+
+async function bootstrap(): Promise<void> {
+  const env = loadEnv();
+  const logger = initLogger();
+
+  logger.info({ env: env.NODE_ENV, port: env.PORT }, 'iniciando aplicação');
+
+  initPool();
+  await getPool().query('SELECT 1'); // smoke-test síncrono
+  logger.info('postgres conectado');
+
+  const redis = initRedis();
+  await redis.ping();
+  logger.info('redis conectado');
+
+  const app = buildApp({
+    routes: [{ path: '/', router: healthRouter() }],
+  });
+
+  const server = app.listen(env.PORT, () => {
+    logger.info({ port: env.PORT, pid: process.pid }, 'servidor escutando');
+  });
+
+  // ── Graceful shutdown ─────────────────────────────────────────
+  const shutdown = async (signal: string): Promise<void> => {
+    logger.info({ signal }, 'iniciando graceful shutdown');
+    server.close((err) => {
+      if (err) logger.error({ err }, 'erro fechando HTTP server');
+    });
+
+    // Fecha conexões em paralelo, com timeout duro de 10s.
+    const result = await Promise.race([
+      Promise.allSettled([closePool(), closeRedis()]),
+      new Promise<'timeout'>((resolve) =>
+        setTimeout(() => {
+          resolve('timeout');
+        }, 10_000),
+      ),
+    ]);
+
+    if (result === 'timeout') {
+      logger.warn('shutdown timeout — forçando exit');
+      process.exit(1);
+    }
+
+    logger.info('shutdown concluído');
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+
+  process.on('uncaughtException', (err) => {
+    logger.fatal({ err }, 'uncaughtException');
+    process.exit(1);
+  });
+
+  process.on('unhandledRejection', (reason) => {
+    logger.fatal({ reason }, 'unhandledRejection');
+    process.exit(1);
+  });
+}
+
+bootstrap().catch((err: unknown) => {
+  // Logger pode não estar pronto — usa console como último recurso.
+  console.error('[boot] falha:', err);
+  process.exit(1);
+});

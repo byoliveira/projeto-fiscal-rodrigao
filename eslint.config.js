@@ -136,9 +136,9 @@ export default tseslint.config(
     },
   },
 
-  // Permite default export em arquivos de config TS
+  // Permite default export em arquivos de config TS e declarações .d.ts
   {
-    files: ['*.config.ts', 'vitest.config.ts', 'playwright.config.ts'],
+    files: ['*.config.ts', 'vitest.config.ts', 'playwright.config.ts', '**/*.d.ts'],
     rules: {
       'import/no-default-export': 'off',
     },
