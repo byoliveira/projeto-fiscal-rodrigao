@@ -121,6 +121,41 @@
     overflow-y: auto;
   }
 
+  .shell-sidebar-brand {
+    padding: var(--space-5);
+  }
+  .shell-sidebar-title {
+    color: var(--color-sidebar-fg-strong);
+    font-size: var(--text-base);
+    font-weight: 700;
+  }
+  .shell-sidebar-subtitle {
+    color: var(--color-sidebar-fg);
+    font-size: var(--text-xs);
+    margin-block-start: var(--space-1);
+  }
+  .shell-sidebar-nav {
+    padding: var(--space-2);
+  }
+  .shell-sidebar .nav-link {
+    display: block;
+    padding: var(--space-2) var(--space-4);
+    color: var(--color-sidebar-fg);
+    border-radius: var(--radius-md);
+    margin-block-end: var(--space-1);
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+  .shell-sidebar .nav-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-sidebar-fg-strong);
+    text-decoration: none;
+  }
+  .shell-sidebar .nav-link.is-active {
+    background: var(--color-sidebar-active);
+    color: var(--color-sidebar-fg-strong);
+  }
+
   @media (max-width: 48rem) {
     .shell-sidebar {
       position: fixed;

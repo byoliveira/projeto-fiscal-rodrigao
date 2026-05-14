@@ -5,6 +5,7 @@ playwright-report
 test-results
 public
 *.html
+*.ejs
 auditoria-sped-sefaz*.html
 .husky
 package-lock.json

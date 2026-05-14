@@ -1,0 +1,136 @@
+<% layout('layouts/base') %>
+
+<section class="stack">
+  <div class="stack" style="gap: var(--space-1);">
+    <h2>Configuração da auditoria</h2>
+    <p class="text-muted">
+      Defina competência, UF e perfil fiscal. Esses dados são usados em todas as auditorias subsequentes.
+    </p>
+  </div>
+
+  <% if (sucesso) { %>
+    <div class="card" style="background: var(--color-success-soft); border-color: var(--color-success); color: var(--color-success);">
+      Configuração salva com sucesso.
+    </div>
+  <% } %>
+
+  <% if (errorMessage) { %>
+    <div class="card" style="background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger);">
+      <%= errorMessage %>
+    </div>
+  <% } %>
+
+  <% if (ativa) { %>
+    <div class="card">
+      <h3 style="margin-block-end: var(--space-2);">Configuração ativa</h3>
+      <div class="cluster" style="gap: var(--space-6); font-size: var(--text-sm);">
+        <span><strong>Competência:</strong> <span class="mono"><%= ativa.competencia %></span></span>
+        <span><strong>UF:</strong> <%= ativa.uf %> (<%= ativa.siglaUf %>)</span>
+        <span><strong>Ramo:</strong> <%= ativa.ramo %></span>
+        <span><strong>Benefício:</strong> <%= ativa.beneficioLabel %></span>
+        <span><strong>Tolerância:</strong> <%= ativa.toleranciaCentavos %> centavos</span>
+      </div>
+    </div>
+  <% } %>
+
+  <form method="POST" action="/configuracao" class="card stack" novalidate>
+    <h3>Nova configuração</h3>
+
+    <div
+      style="
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+        gap: var(--space-4);
+      "
+    >
+      <label class="stack" style="gap: var(--space-1);">
+        <span style="font-weight: 600; font-size: var(--text-sm);">Mês</span>
+        <select name="mes" required style="padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
+          <% for (let m = 1; m <= 12; m++) { %>
+            <option value="<%= m %>" <%= Number(defaults.mes) === m ? 'selected' : '' %>>
+              <%= String(m).padStart(2, '0') %>
+            </option>
+          <% } %>
+        </select>
+      </label>
+
+      <label class="stack" style="gap: var(--space-1);">
+        <span style="font-weight: 600; font-size: var(--text-sm);">Ano</span>
+        <input
+          name="ano"
+          type="number"
+          min="2000"
+          max="2100"
+          required
+          value="<%= defaults.ano %>"
+          style="padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);"
+        />
+      </label>
+
+      <label class="stack" style="gap: var(--space-1);">
+        <span style="font-weight: 600; font-size: var(--text-sm);">UF</span>
+        <select name="uf" required style="padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
+          <% for (const u of ufs) { %>
+            <option value="<%= u.codigo %>" <%= defaults.uf === u.codigo ? 'selected' : '' %>>
+              <%= u.sigla %> (<%= u.codigo %>)
+            </option>
+          <% } %>
+        </select>
+      </label>
+
+      <label class="stack" style="gap: var(--space-1);">
+        <span style="font-weight: 600; font-size: var(--text-sm);">Ramo da empresa</span>
+        <select name="ramo" required style="padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
+          <% for (const r of ramos) { %>
+            <option value="<%= r %>" <%= defaults.ramo === r ? 'selected' : '' %>><%= r %></option>
+          <% } %>
+        </select>
+      </label>
+
+      <label class="stack" style="gap: var(--space-1);">
+        <span style="font-weight: 600; font-size: var(--text-sm);">Benefício fiscal</span>
+        <select name="beneficioFiscal" required style="padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
+          <% for (const b of beneficios) { %>
+            <option value="<%= b.valor %>" <%= defaults.beneficioFiscal === b.valor ? 'selected' : '' %>>
+              <%= b.label %>
+            </option>
+          <% } %>
+        </select>
+      </label>
+
+      <label class="stack" style="gap: var(--space-1);">
+        <span style="font-weight: 600; font-size: var(--text-sm);">
+          Tolerância (centavos)
+        </span>
+        <input
+          name="toleranciaCentavos"
+          type="number"
+          min="0"
+          max="1000000"
+          step="1"
+          required
+          value="<%= defaults.toleranciaCentavos %>"
+          style="padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);"
+        />
+        <small class="text-muted" style="font-size: var(--text-xs);">
+          Diferença máxima aceita na conciliação. Padrão: 1 centavo.
+        </small>
+      </label>
+    </div>
+
+    <div class="cluster">
+      <label class="cluster" style="gap: var(--space-2);">
+        <input type="checkbox" name="validarUf" <%= defaults.validarUf ? 'checked' : '' %> />
+        <span>Validar UF na chave de acesso</span>
+      </label>
+      <label class="cluster" style="gap: var(--space-2);">
+        <input type="checkbox" name="alerta2000" <%= defaults.alerta2000 ? 'checked' : '' %> />
+        <span>Alertar planilhas SEFAZ próximas de 2.000 linhas</span>
+      </label>
+    </div>
+
+    <div class="cluster" style="margin-block-start: var(--space-2);">
+      <button type="submit" class="btn btn-primary">Salvar configuração</button>
+    </div>
+  </form>
+</section>

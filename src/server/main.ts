@@ -10,6 +10,12 @@
  *   6. listen
  *   7. registra handlers de graceful shutdown
  */
+import { CriarConfiguracaoUseCase } from '../modules/configuracao/application/use-cases/criar-configuracao.use-case.js';
+import { ObterConfiguracaoAtivaUseCase } from '../modules/configuracao/application/use-cases/obter-configuracao-ativa.use-case.js';
+import { PgConfiguracaoRepository } from '../modules/configuracao/infrastructure/persistence/pg-configuracao.repository.js';
+import { ConfiguracaoController } from '../modules/configuracao/presentation/controllers/configuracao.controller.js';
+import { configuracaoRouter } from '../modules/configuracao/presentation/router.js';
+import { CONFIGURACAO_VIEWS_DIR } from '../modules/configuracao/presentation/views-path.js';
 import { closeRedis, initRedis } from '../shared/cache/index.js';
 import { loadEnv } from '../shared/config/env.js';
 import { closePool, getPool, initPool } from '../shared/database/index.js';
@@ -34,8 +40,18 @@ async function bootstrap(): Promise<void> {
   await redis.ping();
   logger.info('redis conectado');
 
+  // ── Composition root: instancia módulos com suas dependências ──
+  const configRepo = new PgConfiguracaoRepository();
+  const criarConfig = new CriarConfiguracaoUseCase(configRepo);
+  const obterConfig = new ObterConfiguracaoAtivaUseCase(configRepo);
+  const configController = new ConfiguracaoController(criarConfig, obterConfig);
+
   const app = buildApp({
-    routes: [{ path: '/', router: healthRouter() }],
+    routes: [
+      { path: '/', router: healthRouter() },
+      { path: '/', router: configuracaoRouter(configController) },
+    ],
+    viewDirs: [CONFIGURACAO_VIEWS_DIR],
   });
 
   const server = app.listen(env.PORT, () => {

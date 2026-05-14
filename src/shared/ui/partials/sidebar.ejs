@@ -1,39 +1,14 @@
 <aside class="shell-sidebar" aria-label="Navegação principal" data-open="false">
-  <div style="padding: var(--space-5)">
-    <strong style="color: var(--color-sidebar-fg-strong); font-size: var(--text-base)">
-      Rodrigão Fiscal
-    </strong>
-    <div
-      style="
-        color: var(--color-sidebar-fg);
-        font-size: var(--text-xs);
-        margin-block-start: var(--space-1);
-      "
-    >
-      Auditoria SPED × SEFAZ
-    </div>
+  <div class="shell-sidebar-brand">
+    <strong class="shell-sidebar-title">Rodrigão Fiscal</strong>
+    <div class="shell-sidebar-subtitle">Auditoria SPED × SEFAZ</div>
   </div>
-  <nav style="padding: var(--space-2)">
-    <% const items = [ { href: '/configuracao', label: 'Configuração', id: 'configuracao' }, { href:
-    '/importar', label: 'Importar arquivos', id: 'importar' }, { href: '/auditoria', label: 'Painel
-    de resultados', id: 'auditoria' }, { href: '/health', label: 'Status do sistema', id: 'health'
-    }, ]; %> <% for (const item of items) { %>
-    <a
-      href="<%= item.href %>"
-      style="
-          display: block;
-          padding: var(--space-2) var(--space-4);
-          color: var(--color-sidebar-fg);
-          border-radius: var(--radius-md);
-          margin-block-end: var(--space-1);
-          font-size: var(--text-sm);
-          <% if (active === item.id) { %>
-            background: var(--color-sidebar-active);
-            color: var(--color-sidebar-fg-strong);
-          <% } %>
-        "
-      ><%= item.label %></a
-    >
-    <% } %>
+  <nav class="shell-sidebar-nav">
+    <% navItems.forEach(function (item) { %>
+      <a
+        href="<%= item.href %>"
+        class="nav-link<%= active === item.id ? ' is-active' : '' %>"
+      ><%= item.label %></a>
+    <% }) %>
   </nav>
 </aside>

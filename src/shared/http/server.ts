@@ -25,6 +25,7 @@ import { errorHandler, notFoundHandler } from './errors/http-error.js';
 import { buildPinoHttpMiddleware } from './middlewares/pino-http.js';
 import { requestContextMiddleware } from './middlewares/request-context.js';
 import { buildSessionMiddleware } from './middlewares/session.js';
+import { viewLocalsMiddleware } from './middlewares/view-locals.js';
 
 const __dirname = resolve(fileURLToPath(import.meta.url), '..');
 const VIEWS_PATH = resolve(__dirname, '..', 'ui');
@@ -33,6 +34,8 @@ const PUBLIC_PATH = resolve(__dirname, '..', '..', '..', 'public');
 export interface BuildAppOptions {
   /** Routers registrados em ordem antes do 404 handler. */
   readonly routes: readonly { readonly path: string; readonly router: Router }[];
+  /** Diretórios extras de views (por módulo). Shared/ui é sempre incluído. */
+  readonly viewDirs?: readonly string[];
 }
 
 export function buildApp(options: BuildAppOptions): Application {
@@ -41,7 +44,9 @@ export function buildApp(options: BuildAppOptions): Application {
   // ── Views ────────────────────────────────────────────────────
   app.engine('ejs', ejsMate);
   app.set('view engine', 'ejs');
-  app.set('views', VIEWS_PATH);
+  // Ordem importa: o primeiro diretório onde a view existir é usado.
+  // Por convenção, shared/ui vem primeiro (layouts/partials globais).
+  app.set('views', [VIEWS_PATH, ...(options.viewDirs ?? [])]);
   app.set('trust proxy', 1); // confiamos no primeiro proxy reverso
 
   // ── Segurança ────────────────────────────────────────────────
@@ -72,6 +77,9 @@ export function buildApp(options: BuildAppOptions): Application {
   // ── Body parsers (limites conservadores; uploads usam busboy) ──
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+  // ── View locals (navItems, etc) — disponível em todas as views ──
+  app.use(viewLocalsMiddleware);
 
   // ── Rotas registradas pelo chamador ──────────────────────────
   for (const { path, router } of options.routes) {

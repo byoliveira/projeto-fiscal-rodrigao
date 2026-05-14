@@ -12,10 +12,6 @@
     {
       "files": "*.md",
       "options": { "proseWrap": "preserve", "printWidth": 120 }
-    },
-    {
-      "files": "*.ejs",
-      "options": { "parser": "html" }
     }
   ]
 }
