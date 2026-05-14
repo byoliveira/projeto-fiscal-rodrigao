@@ -25,6 +25,12 @@
     "migrate:up": "tsx scripts/migrate.ts up",
     "migrate:down": "tsx scripts/migrate.ts down",
     "migrate:status": "tsx scripts/migrate.ts status",
+    "services:check": "tsx scripts/check-services.ts",
+    "services:up": "docker compose up -d postgres redis",
+    "services:down": "docker compose down",
+    "services:logs": "docker compose logs -f postgres redis",
+    "services:test:up": "docker compose -f docker-compose.test.yml up -d",
+    "services:test:down": "docker compose -f docker-compose.test.yml down -v",
     "prepare": "husky"
   },
   "lint-staged": {
