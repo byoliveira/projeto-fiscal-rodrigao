@@ -40,5 +40,8 @@ pnpm-debug.log*
 uploads/
 tmp/
 
+# Fixtures sintéticas geradas (rebuild via npm run smoke:parsers)
+tests/fixtures/synthetic/out/
+
 # TypeScript incremental build info
 *.tsbuildinfo

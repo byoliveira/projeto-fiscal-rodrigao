@@ -55,7 +55,13 @@ async function bootstrap(): Promise<void> {
   });
 
   const server = app.listen(env.PORT, () => {
-    logger.info({ port: env.PORT, pid: process.pid }, 'servidor escutando');
+    const url = `http://localhost:${String(env.PORT)}`;
+    logger.info({ url, pid: process.pid }, 'servidor escutando');
+    // Linha extra direto no stdout — terminais modernos transformam
+    // a URL em link clicável (cmd/ctrl + click).
+    process.stdout.write(
+      `\n  ➜  Local:    ${url}\n  ➜  Health:   ${url}/health\n  ➜  Config:   ${url}/configuracao\n\n`,
+    );
   });
 
   // ── Graceful shutdown ─────────────────────────────────────────
